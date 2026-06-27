@@ -1,0 +1,1113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+  <title>Break Timer</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.44.0/tabler-icons.min.css">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; background: #080a10; display: flex; align-items: flex-start; justify-content: center; padding: 16px 0 32px; }
+
+    .app {
+      font-family: 'DM Sans', sans-serif;
+      background: #0f1117;
+      width: 100%;
+      max-width: 390px;
+      border-radius: 28px;
+      overflow: hidden;
+      border: 1px solid #2a2d38;
+      display: -webkit-flex;
+      display: flex;
+      -webkit-flex-direction: column;
+      flex-direction: column;
+      /* Safari border-radius + overflow:hidden fix */
+      -webkit-mask-image: -webkit-radial-gradient(white, black);
+      transform: translateZ(0);
+    }
+
+    .status-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 14px 20px 8px;
+      font-size: 12px;
+      color: #8b8fa8;
+      font-family: 'DM Mono', monospace;
+    }
+
+    .header {
+      padding: 8px 24px 20px;
+      border-bottom: 1px solid #1e2130;
+    }
+
+    .header-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .app-title {
+      font-size: 13px;
+      font-weight: 500;
+      color: #8b8fa8;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .shift-badge {
+      background: #1e2130;
+      color: #8b8fa8;
+      font-size: 11px;
+      font-family: 'DM Mono', monospace;
+      padding: 4px 10px;
+      border-radius: 20px;
+      border: 1px solid #2a2d38;
+    }
+
+    .main {
+      -webkit-flex: 1;
+      flex: 1;
+      display: -webkit-flex;
+      display: flex;
+      -webkit-flex-direction: column;
+      flex-direction: column;
+      -webkit-align-items: center;
+      align-items: center;
+      padding: 32px 24px 24px;
+      gap: 28px;
+    }
+
+    .ring-container {
+      position: relative;
+      width: 220px;
+      height: 220px;
+    }
+
+    .ring-svg {
+      transform: rotate(-90deg);
+      width: 220px;
+      height: 220px;
+    }
+
+    .ring-bg { fill: none; stroke: #1e2130; stroke-width: 8; }
+    .ring-progress {
+      fill: none;
+      stroke: #4f8ef7;
+      stroke-width: 8;
+      stroke-linecap: round;
+      transition: stroke-dashoffset 1s linear, stroke 0.5s;
+    }
+
+    .ring-center {
+      position: absolute;
+      top: 50%; left: 50%;
+      transform: translate(-50%, -50%);
+      text-align: center;
+    }
+
+    .time-display {
+      font-family: 'DM Mono', monospace;
+      font-size: 40px;
+      font-weight: 500;
+      color: #f0f1f6;
+      letter-spacing: -1px;
+      line-height: 1;
+    }
+
+    .time-label {
+      font-size: 11px;
+      color: #8b8fa8;
+      margin-top: 4px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    .state-badge {
+      display: inline-block;
+      margin-top: 6px;
+      font-size: 10px;
+      font-weight: 500;
+      padding: 3px 10px;
+      border-radius: 20px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      transition: all 0.3s;
+    }
+
+    .state-badge.idle    { background: #1e2130; color: #8b8fa8; }
+    .state-badge.running { background: #0d2240; color: #4f8ef7; }
+    .state-badge.paused  { background: #261e10; color: #d4890a; }
+    .state-badge.done    { background: #0d2918; color: #3ecf6d; }
+
+    .stats-row { display: -webkit-flex; display: flex; gap: 12px; width: 100%; }
+
+    .stat-card {
+      -webkit-flex: 1;
+      flex: 1;
+      background: #161922;
+      border: 1px solid #1e2130;
+      border-radius: 14px;
+      padding: 14px;
+      text-align: center;
+    }
+
+    .stat-label {
+      font-size: 11px;
+      color: #8b8fa8;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      margin-bottom: 4px;
+    }
+
+    .stat-value {
+      font-family: 'DM Mono', monospace;
+      font-size: 20px;
+      font-weight: 500;
+      color: #f0f1f6;
+    }
+
+    .stat-value.green  { color: #3ecf6d; }
+    .stat-value.orange { color: #d4890a; }
+
+    .controls { display: -webkit-flex; display: flex; gap: 14px; -webkit-align-items: center; align-items: center; }
+
+    .btn-main {
+      width: 72px; height: 72px;
+      border-radius: 50%;
+      background: #4f8ef7;
+      border: none;
+      color: #fff;
+      font-size: 26px;
+      cursor: pointer;
+      display: -webkit-flex;
+      display: flex;
+      -webkit-align-items: center;
+      align-items: center;
+      -webkit-justify-content: center;
+      justify-content: center;
+      -webkit-transition: transform 0.15s, background 0.2s;
+      transition: transform 0.15s, background 0.2s;
+      box-shadow: 0 0 24px rgba(79,142,247,0.2);
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .btn-main:active { transform: scale(0.93); }
+    .btn-main.paused { background: #d4890a; box-shadow: 0 0 24px rgba(212,137,10,0.2); }
+    .btn-main.done   { background: #2a2d38; box-shadow: none; }
+
+    .btn-secondary {
+      width: 48px; height: 48px;
+      border-radius: 50%;
+      background: #1e2130;
+      border: 1px solid #2a2d38;
+      color: #8b8fa8;
+      font-size: 18px;
+      cursor: pointer;
+      display: -webkit-flex;
+      display: flex;
+      -webkit-align-items: center;
+      align-items: center;
+      -webkit-justify-content: center;
+      justify-content: center;
+      -webkit-transition: transform 0.15s, background 0.2s;
+      transition: transform 0.15s, background 0.2s;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .btn-secondary:active { transform: scale(0.93); }
+    .btn-secondary:hover  { background: #2a2d38; color: #f0f1f6; }
+
+    .setup-section {
+      width: 100%;
+      background: #161922;
+      border: 1px solid #1e2130;
+      border-radius: 16px;
+      padding: 16px;
+      display: none;
+    }
+
+    .setup-label {
+      font-size: 12px;
+      color: #8b8fa8;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      margin-bottom: 12px;
+    }
+
+    .time-picker { display: -webkit-flex; display: flex; gap: 10px; -webkit-align-items: center; align-items: center; }
+    .time-picker label { font-size: 13px; color: #8b8fa8; min-width: 60px; }
+    .time-picker input[type=range] {
+      flex: 1;
+      accent-color: #4f8ef7;
+      -webkit-appearance: none;
+      appearance: none;
+      height: 4px;
+      border-radius: 2px;
+      background: #2a2d38;
+      outline: none;
+      cursor: pointer;
+    }
+    .time-picker input[type=range]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #4f8ef7;
+      cursor: pointer;
+      box-shadow: 0 0 6px rgba(79,142,247,0.4);
+    }
+    .time-picker input[type=range]::-moz-range-thumb {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #4f8ef7;
+      cursor: pointer;
+      border: none;
+    }
+    .time-picker span {
+      font-family: 'DM Mono', monospace;
+      font-size: 14px;
+      color: #f0f1f6;
+      min-width: 44px;
+      text-align: right;
+    }
+
+    .notif-row {
+      display: -webkit-flex;
+      display: flex;
+      -webkit-justify-content: space-between;
+      justify-content: space-between;
+      -webkit-align-items: center;
+      align-items: center;
+      margin-top: 16px;
+      padding-top: 16px;
+      border-top: 1px solid #1e2130;
+    }
+    .notif-row-label { font-size: 13px; color: #f0f1f6; margin-bottom: 2px; }
+    .notif-status { font-size: 11px; color: #8b8fa8; }
+    .notif-status.granted { color: #3ecf6d; }
+    .notif-status.denied  { color: #e24b4a; }
+    .notif-btn {
+      background: #1e2130;
+      border: 1px solid #2a2d38;
+      color: #f0f1f6;
+      font-size: 12px;
+      padding: 7px 14px;
+      border-radius: 20px;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .notif-btn:hover { background: #2a2d38; }
+
+    .session-log { width: 100%; }
+
+    .log-header-row {
+      display: -webkit-flex;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+    }
+
+    .log-title {
+      font-size: 12px;
+      color: #8b8fa8;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+    }
+
+    .log-actions { display: -webkit-flex; display: flex; gap: 4px; }
+
+    .log-action-btn {
+      background: none;
+      border: none;
+      color: #8b8fa8;
+      font-size: 15px;
+      cursor: pointer;
+      padding: 5px;
+      border-radius: 8px;
+      display: -webkit-flex;
+      display: flex;
+      -webkit-align-items: center;
+      align-items: center;
+      transition: background 0.15s, color 0.15s;
+    }
+    .log-action-btn:hover:not(:disabled) { background: #1e2130; color: #f0f1f6; }
+    .log-action-btn:disabled { opacity: 0.3; cursor: default; }
+
+    .log-summary {
+      font-size: 11px;
+      color: #5a5e72;
+      margin-bottom: 10px;
+    }
+
+    .log-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 220px;
+      overflow-y: auto;
+    }
+
+    .log-item {
+      display: -webkit-flex;
+      display: flex;
+      -webkit-align-items: center;
+      align-items: center;
+      gap: 4px;
+      background: #161922;
+      border: 1px solid #1e2130;
+      border-radius: 10px;
+      padding: 8px 6px 8px 12px;
+      font-size: 12px;
+    }
+
+    .log-main {
+      -webkit-flex: 1;
+      flex: 1;
+      min-width: 0;
+      display: -webkit-flex;
+      display: flex;
+      -webkit-justify-content: space-between;
+      justify-content: space-between;
+      -webkit-align-items: center;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .log-item .log-seg { color: #8b8fa8; }
+    .log-item .log-dur { font-family: 'DM Mono', monospace; color: #4f8ef7; flex-shrink: 0; white-space: nowrap; }
+    .log-item .log-dur.edited { color: #d4890a; }
+    .log-item .log-dur .ti-pencil { font-size: 10px; margin-left: 3px; }
+
+    .log-edit-btn {
+      -webkit-flex-shrink: 0;
+      flex-shrink: 0;
+      width: 28px; height: 28px;
+      border-radius: 50%;
+      background: none;
+      border: none;
+      color: #4a4e5e;
+      font-size: 14px;
+      cursor: pointer;
+      display: -webkit-flex;
+      display: flex;
+      -webkit-align-items: center;
+      align-items: center;
+      -webkit-justify-content: center;
+      justify-content: center;
+      transition: background 0.15s, color 0.15s;
+    }
+    .log-edit-btn:hover { background: #1e2130; color: #f0f1f6; }
+
+    .empty-log {
+      font-size: 12px;
+      color: #2a2d38;
+      text-align: center;
+      padding: 10px;
+      font-style: italic;
+    }
+
+    .done-banner {
+      background: #0d2918;
+      border: 1px solid #1a4028;
+      border-radius: 14px;
+      padding: 14px 20px;
+      text-align: center;
+      color: #3ecf6d;
+      font-size: 14px;
+      font-weight: 500;
+      display: none;
+      width: 100%;
+    }
+    .done-banner.visible { display: block; }
+
+    /* ── Edit modal ───────────────────────────────────────────────────── */
+    .modal-overlay {
+      position: fixed;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      left: 0;
+      background: rgba(5,6,10,0.72);
+      display: -webkit-flex;
+      display: flex;
+      -webkit-align-items: center;
+      align-items: center;
+      -webkit-justify-content: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 50;
+      opacity: 0;
+      pointer-events: none;
+      -webkit-transition: opacity 0.18s;
+      transition: opacity 0.18s;
+    }
+    .modal-overlay.visible { opacity: 1; pointer-events: auto; }
+
+    .modal-card {
+      background: #161922;
+      border: 1px solid #2a2d38;
+      border-radius: 18px;
+      padding: 20px;
+      width: 100%;
+      max-width: 320px;
+    }
+
+    .modal-title { font-size: 15px; font-weight: 600; color: #f0f1f6; margin-bottom: 4px; }
+    .modal-sub { font-size: 12px; color: #8b8fa8; margin-bottom: 14px; }
+
+    .edit-history {
+      background: #0f1117;
+      border: 1px solid #1e2130;
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-bottom: 14px;
+      max-height: 100px;
+      overflow-y: auto;
+    }
+    .edit-history-title {
+      font-size: 10px;
+      color: #8b8fa8;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      margin-bottom: 6px;
+    }
+    .edit-history-item { font-size: 12px; color: #b8bccb; margin-bottom: 5px; line-height: 1.4; }
+    .edit-history-item:last-child { margin-bottom: 0; }
+
+    .modal-field { margin-bottom: 14px; }
+    .modal-field label { display: block; font-size: 12px; color: #8b8fa8; margin-bottom: 6px; }
+    .required { color: #e24b4a; }
+
+    .duration-inputs { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; gap: 6px; }
+    .duration-inputs input {
+      width: 64px;
+      background: #1e2130;
+      border: 1px solid #2a2d38;
+      border-radius: 8px;
+      color: #f0f1f6;
+      font-family: 'DM Mono', monospace;
+      font-size: 14px;
+      padding: 9px 6px;
+      text-align: center;
+    }
+    .duration-inputs span { font-size: 12px; color: #8b8fa8; }
+
+    .modal-field textarea {
+      width: 100%;
+      background: #1e2130;
+      border: 1px solid #2a2d38;
+      border-radius: 10px;
+      color: #f0f1f6;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 13px;
+      padding: 10px;
+      resize: vertical;
+    }
+    .duration-inputs input:focus, .modal-field textarea:focus { outline: none; border-color: #4f8ef7; }
+
+    .field-error { font-size: 11px; color: #e24b4a; margin-top: 6px; min-height: 14px; }
+
+    .modal-actions { display: -webkit-flex; display: flex; gap: 10px; }
+    .btn-modal-cancel, .btn-modal-save {
+      -webkit-flex: 1;
+      flex: 1;
+      border-radius: 10px;
+      padding: 11px;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      border: none;
+    }
+    .btn-modal-cancel { background: #1e2130; color: #8b8fa8; }
+    .btn-modal-cancel:hover { background: #2a2d38; }
+    .btn-modal-save { background: #4f8ef7; color: #fff; }
+    .btn-modal-save:hover { background: #3f7ee0; }
+  </style>
+</head>
+<body>
+<div class="app">
+  <div class="status-bar">
+    <span id="clock">--:--</span>
+    <span>Break Timer</span>
+  </div>
+
+  <div class="header">
+    <div class="header-top">
+      <span class="app-title">Break Timer</span>
+      <span class="shift-badge">Shift active</span>
+    </div>
+  </div>
+
+  <div class="main">
+    <div class="ring-container">
+      <svg class="ring-svg" viewBox="0 0 220 220">
+        <circle class="ring-bg" cx="110" cy="110" r="98"/>
+        <circle class="ring-progress" id="ring" cx="110" cy="110" r="98"
+          stroke-dasharray="615.75" stroke-dashoffset="0"/>
+      </svg>
+      <div class="ring-center">
+        <div class="time-display" id="time-display">50:00</div>
+        <div class="time-label">remaining</div>
+        <span class="state-badge idle" id="state-badge">Idle</span>
+      </div>
+    </div>
+
+    <div class="stats-row">
+      <div class="stat-card">
+        <div class="stat-label">Used</div>
+        <div class="stat-value orange" id="used-display">0:00</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Segments</div>
+        <div class="stat-value" id="segs-display">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Budget</div>
+        <div class="stat-value green" id="budget-display">50 min</div>
+      </div>
+    </div>
+
+    <div class="controls">
+      <button class="btn-secondary" onclick="resetTimer()" title="Start a new break">
+        <i class="ti ti-refresh"></i>
+      </button>
+      <button class="btn-main" id="btn-main" onclick="toggleTimer()">
+        <i class="ti ti-player-play" id="btn-icon"></i>
+      </button>
+      <button class="btn-secondary" onclick="toggleSettings()" title="Settings">
+        <i class="ti ti-settings"></i>
+      </button>
+    </div>
+
+    <div class="done-banner" id="done-banner">
+      Break time used up — time to get back to it!
+    </div>
+
+    <div class="setup-section" id="setup-section">
+      <div class="setup-label">Break budget</div>
+      <div class="time-picker">
+        <label>Duration</label>
+        <input type="range" id="budget-slider" min="5" max="120" step="5" value="50" oninput="updateBudget(this.value)">
+        <span id="budget-val">50 min</span>
+      </div>
+      <div class="notif-row">
+        <div>
+          <div class="notif-row-label">Background alerts</div>
+          <div class="notif-status" id="notif-status">Checking…</div>
+        </div>
+        <button class="notif-btn" id="notif-btn" onclick="requestNotif()">Enable</button>
+      </div>
+    </div>
+
+    <div class="session-log">
+      <div class="log-header-row">
+        <div class="log-title">Today's break log</div>
+        <div class="log-actions">
+          <button class="log-action-btn" id="export-btn" onclick="exportLog()" title="Save today's log to a file" aria-label="Save today's log to a file">
+            <i class="ti ti-download"></i>
+          </button>
+          <button class="log-action-btn" id="clear-btn" onclick="clearLog()" title="Clear today's log" aria-label="Clear today's log">
+            <i class="ti ti-trash"></i>
+          </button>
+        </div>
+      </div>
+      <div class="log-summary" id="log-summary">No segments yet</div>
+      <div class="log-list" id="log-list">
+        <div class="empty-log">No segments yet</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="edit-modal-overlay" onclick="closeEditModal(event)">
+  <div class="modal-card" onclick="event.stopPropagation()">
+    <div class="modal-title">Edit segment time</div>
+    <div class="modal-sub" id="edit-modal-sub"></div>
+    <div class="edit-history" id="edit-history"></div>
+    <div class="modal-field">
+      <label>New duration</label>
+      <div class="duration-inputs">
+        <input type="number" id="edit-min" min="0" max="999" value="0" inputmode="numeric"> <span>min</span>
+        <input type="number" id="edit-sec" min="0" max="59" value="0" inputmode="numeric"> <span>sec</span>
+      </div>
+    </div>
+    <div class="modal-field">
+      <label>Reason for change <span class="required">*</span></label>
+      <textarea id="edit-note" rows="2" placeholder="e.g. Forgot to pause while on a call"></textarea>
+      <div class="field-error" id="edit-error"></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-modal-cancel" onclick="closeEditModal()">Cancel</button>
+      <button class="btn-modal-save" onclick="saveEdit()">Save</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  const CIRCUMFERENCE = 615.75;
+  let totalSeconds = 50 * 60;
+  let running = false;
+  let interval = null;
+  let segmentStart = null;      // Date.now() when the current segment started
+  let segmentCount = 0;         // segments started in the current session (for the stat card)
+  let lastBeepMilestone = 0;    // how many 5-min blocks we've already beeped for, this segment
+  let sessionId = 1;            // bumped on Reset / budget change; groups segments into a "break"
+  let segIdCounter = 0;
+  let segments = [];            // the whole day's log — survives Reset and budget changes
+  let timerState = 'idle';
+  let editingSegmentId = null;
+
+  // ── Audio ────────────────────────────────────────────────────────────────
+  const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+  function beep(durationMs = 3000) {
+    const beepLen = 120, gapLen = 100;
+    let t = audioCtx.currentTime;
+    const end = t + durationMs / 1000;
+    while (t < end) {
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.connect(gain); gain.connect(audioCtx.destination);
+      osc.type = 'sine';
+      osc.frequency.value = 880;
+      gain.gain.setValueAtTime(0.4, t);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + beepLen / 1000);
+      osc.start(t);
+      osc.stop(t + beepLen / 1000);
+      t += (beepLen + gapLen) / 1000;
+    }
+  }
+
+  // Keeps a near-silent tone playing while the timer runs. Browsers throttle
+  // or fully freeze JS timers in background/inactive tabs, but tabs that are
+  // "audible" are generally exempt — this is what lets beeps and milestone
+  // checks keep firing on time when the tab isn't focused.
+  let keepAliveOsc = null, keepAliveGain = null;
+  function startKeepAlive() {
+    if (keepAliveOsc) return;
+    try {
+      keepAliveOsc = audioCtx.createOscillator();
+      keepAliveGain = audioCtx.createGain();
+      keepAliveOsc.frequency.value = 20;
+      keepAliveGain.gain.value = 0.001;
+      keepAliveOsc.connect(keepAliveGain);
+      keepAliveGain.connect(audioCtx.destination);
+      keepAliveOsc.start();
+    } catch (e) { keepAliveOsc = null; keepAliveGain = null; }
+  }
+  function stopKeepAlive() {
+    if (keepAliveOsc) {
+      try { keepAliveOsc.stop(); } catch (e) {}
+      try { keepAliveOsc.disconnect(); keepAliveGain.disconnect(); } catch (e) {}
+    }
+    keepAliveOsc = null; keepAliveGain = null;
+  }
+
+  // ── Helpers ──────────────────────────────────────────────────────────────
+  function pad(n) { return String(n).padStart(2, '0'); }
+  function formatTime(secs) { return `${pad(Math.floor(secs / 60))}:${pad(secs % 60)}`; }
+  function formatDur(secs) {
+    if (secs < 60) return `${secs}s`;
+    const m = Math.floor(secs / 60), s = secs % 60;
+    return s > 0 ? `${m}m ${s}s` : `${m}m`;
+  }
+  function escapeHtml(str) {
+    return String(str).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
+  }
+  function todayStr() {
+    const d = new Date();
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  }
+
+  // Used time for the CURRENT session — derived from the log, so editing a
+  // segment automatically flows through to used/remaining everywhere.
+  function totalUsedMs() {
+    const completedSecs = segments
+      .filter(s => s.session === sessionId)
+      .reduce((sum, s) => sum + s.dur, 0);
+    const liveMs = (running && segmentStart) ? (Date.now() - segmentStart) : 0;
+    return completedSecs * 1000 + liveMs;
+  }
+
+  // ── UI ───────────────────────────────────────────────────────────────────
+  function updateRing(remainingSecs) {
+    const pct = remainingSecs / totalSeconds;
+    document.getElementById('ring').style.strokeDashoffset = CIRCUMFERENCE * (1 - pct);
+    document.getElementById('ring').style.stroke =
+      pct <= 0.2 ? '#e24b4a' : pct <= 0.4 ? '#d4890a' : '#4f8ef7';
+  }
+
+  function updateUI() {
+    const usedSecs = Math.floor(totalUsedMs() / 1000);
+    const remainingSecs = Math.max(0, totalSeconds - usedSecs);
+    document.getElementById('time-display').textContent = formatTime(remainingSecs);
+    document.getElementById('used-display').textContent = formatTime(usedSecs);
+    document.getElementById('segs-display').textContent = segmentCount;
+    updateRing(remainingSecs);
+    return remainingSecs;
+  }
+
+  function setBadge(state) {
+    timerState = state;
+    const b = document.getElementById('state-badge');
+    b.className = 'state-badge ' + state;
+    b.textContent = { idle: 'Idle', running: 'Running', paused: 'Paused', done: 'Done' }[state];
+  }
+
+  // ── Tick (runs every 500ms for smooth display) ────────────────────────────
+  function tick() {
+    // Best-effort: pull the audio context back out of suspended state if a
+    // browser auto-suspended it while backgrounded.
+    if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+
+    const remaining = updateUI();
+
+    if (running && segmentStart) {
+      const segSecs = Math.floor((Date.now() - segmentStart) / 1000);
+      // Count how many 5-minute blocks have been crossed, rather than
+      // checking for an exact multiple — if a throttled background tab
+      // skips straight from minute 3 to minute 12, this still fires once
+      // instead of missing the milestone entirely.
+      const crossed = Math.floor(segSecs / 300);
+      if (crossed > lastBeepMilestone) {
+        lastBeepMilestone = crossed;
+        beep(3000);
+        if (document.hidden && Notification.permission === 'granted') {
+          new Notification('Break timer running', { body: `${crossed * 5} min elapsed on this segment.` });
+        }
+      }
+    }
+
+    if (remaining <= 0) done();
+  }
+
+  // Catch up immediately when the tab regains focus, instead of waiting for
+  // the next tick — covers cases where the interval was throttled while hidden.
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) {
+      if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+      if (running) tick();
+    }
+  });
+
+  // ── Segment logging ─────────────────────────────────────────────────────
+  function pushSegment() {
+    const endTs = Date.now();
+    const durSecs = Math.max(0, Math.round((endTs - segmentStart) / 1000));
+    const sd = new Date(segmentStart), ed = new Date(endTs);
+    segments.push({
+      id: 'seg_' + (++segIdCounter),
+      session: sessionId,
+      startClock: `${pad(sd.getHours())}:${pad(sd.getMinutes())}`,
+      endClock: `${pad(ed.getHours())}:${pad(ed.getMinutes())}`,
+      dur: durSecs,
+      originalDur: durSecs,
+      edited: false,
+      edits: []
+    });
+  }
+
+  function renderLog() {
+    const list = document.getElementById('log-list');
+    if (segments.length === 0) {
+      list.innerHTML = '<div class="empty-log">No segments yet</div>';
+    } else {
+      list.innerHTML = segments.slice().reverse().map(s => `
+        <div class="log-item">
+          <div class="log-main">
+            <span class="log-seg">${s.session > 1 ? `S${s.session} · ` : ''}${s.startClock}–${s.endClock}</span>
+            <span class="log-dur${s.edited ? ' edited' : ''}">${formatDur(s.dur)}${s.edited ? ' <i class="ti ti-pencil"></i>' : ''}</span>
+          </div>
+          <button class="log-edit-btn" onclick="openEditModal('${s.id}')" title="Edit duration" aria-label="Edit duration">
+            <i class="ti ti-pencil"></i>
+          </button>
+        </div>
+      `).join('');
+    }
+    updateLogSummary();
+  }
+
+  function updateLogSummary() {
+    const totalSecs = segments.reduce((sum, s) => sum + s.dur, 0);
+    document.getElementById('log-summary').textContent = segments.length
+      ? `${segments.length} segment${segments.length > 1 ? 's' : ''} · ${formatDur(totalSecs)} logged today`
+      : 'No segments yet';
+    document.getElementById('export-btn').disabled = segments.length === 0;
+    document.getElementById('clear-btn').disabled = segments.length === 0;
+  }
+
+  // ── Controls ─────────────────────────────────────────────────────────────
+  function toggleTimer() {
+    if (Math.max(0, totalSeconds - Math.floor(totalUsedMs() / 1000)) <= 0) return;
+    // Resume AudioContext if suspended (mobile browsers require a user gesture)
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    if (!running) {
+      running = true;
+      segmentStart = Date.now();
+      lastBeepMilestone = 0;
+      segmentCount++;
+      startKeepAlive();
+      document.getElementById('btn-icon').className = 'ti ti-player-pause';
+      document.getElementById('btn-main').className = 'btn-main paused';
+      setBadge('running');
+      interval = setInterval(tick, 500);
+    } else {
+      pause();
+    }
+  }
+
+  function pause() {
+    if (!running) return;
+    running = false;
+    clearInterval(interval); interval = null;
+    pushSegment();
+    stopKeepAlive();
+    segmentStart = null;
+    lastBeepMilestone = 0;
+    renderLog();
+    document.getElementById('btn-icon').className = 'ti ti-player-play';
+    document.getElementById('btn-main').className = 'btn-main';
+    setBadge('paused');
+    updateUI();
+  }
+
+  function done() {
+    clearInterval(interval); running = false; interval = null;
+    if (segmentStart !== null) {
+      pushSegment();
+      segmentStart = null;
+      renderLog();
+    }
+    stopKeepAlive();
+    document.getElementById('btn-icon').className = 'ti ti-check';
+    document.getElementById('btn-main').className = 'btn-main done';
+    document.getElementById('btn-main').disabled = true;
+    setBadge('done');
+    document.getElementById('done-banner').classList.add('visible');
+    updateUI();
+    beep(3000);
+    if (Notification.permission === 'granted') {
+      new Notification('Break time is up!', { body: 'Time to get back to work.' });
+    }
+  }
+
+  function resetTimer() {
+    clearInterval(interval); interval = null; running = false;
+    segmentStart = null; segmentCount = 0; lastBeepMilestone = 0;
+    sessionId++; // today's log stays — only the active session resets
+    stopKeepAlive();
+    document.getElementById('btn-icon').className = 'ti ti-player-play';
+    document.getElementById('btn-main').className = 'btn-main';
+    document.getElementById('btn-main').disabled = false;
+    document.getElementById('done-banner').classList.remove('visible');
+    setBadge('idle');
+    updateUI();
+  }
+
+  function toggleSettings() {
+    const el = document.getElementById('setup-section');
+    el.style.display = el.style.display === 'block' ? 'none' : 'block';
+  }
+
+  function updateBudget(val) {
+    if (running) return;
+    document.getElementById('budget-val').textContent = `${val} min`;
+    document.getElementById('budget-display').textContent = `${val} min`;
+    totalSeconds = parseInt(val, 10) * 60;
+    segmentCount = 0; segmentStart = null; lastBeepMilestone = 0;
+    sessionId++; // new budget = a fresh session; the log itself is untouched
+    document.getElementById('btn-main').disabled = false;
+    document.getElementById('btn-main').className = 'btn-main';
+    document.getElementById('btn-icon').className = 'ti ti-player-play';
+    document.getElementById('done-banner').classList.remove('visible');
+    setBadge('idle');
+    updateUI();
+  }
+
+  function updateClock() {
+    const now = new Date();
+    document.getElementById('clock').textContent = `${pad(now.getHours())}:${pad(now.getMinutes())}`;
+  }
+
+  // ── Notification permission status (settings panel) ───────────────────────
+  function updateNotifStatus() {
+    const statusEl = document.getElementById('notif-status');
+    const btn = document.getElementById('notif-btn');
+    // Safari on iOS does not support the Notification API at all
+    if (!('Notification' in window)) {
+      statusEl.textContent = 'Not supported in Safari iOS — use desktop Safari or Chrome';
+      statusEl.className = 'notif-status';
+      btn.style.display = 'none';
+      return;
+    }
+    if (Notification.permission === 'granted') {
+      statusEl.textContent = 'Enabled';
+      statusEl.className = 'notif-status granted';
+      btn.style.display = 'none';
+    } else if (Notification.permission === 'denied') {
+      statusEl.textContent = 'Blocked — enable in Safari › Settings › Websites › Notifications';
+      statusEl.className = 'notif-status denied';
+      btn.style.display = 'none';
+    } else {
+      statusEl.textContent = 'Not enabled yet';
+      statusEl.className = 'notif-status';
+      btn.style.display = 'inline-block';
+    }
+  }
+  function requestNotif() {
+    // Safari requires Notification.requestPermission to be called from a user gesture
+    // and returns a string (older API) instead of a Promise in some versions
+    try {
+      const result = Notification.requestPermission(function(permission) {
+        // Old Safari callback-style
+        updateNotifStatus();
+      });
+      // Modern Promise-style
+      if (result && typeof result.then === 'function') {
+        result.then(updateNotifStatus);
+      }
+    } catch(e) {
+      updateNotifStatus();
+    }
+  }
+
+  // ── Edit segment (with required note) ──────────────────────────────────
+  function openEditModal(id) {
+    const seg = segments.find(s => s.id === id);
+    if (!seg) return;
+    editingSegmentId = id;
+    document.getElementById('edit-modal-sub').textContent =
+      `${seg.startClock}–${seg.endClock}` + (seg.edited ? ` · originally ${formatDur(seg.originalDur)}` : '');
+    document.getElementById('edit-min').value = Math.floor(seg.dur / 60);
+    document.getElementById('edit-sec').value = seg.dur % 60;
+    document.getElementById('edit-note').value = '';
+    document.getElementById('edit-error').textContent = '';
+
+    const hist = document.getElementById('edit-history');
+    if (seg.edits.length) {
+      hist.style.display = 'block';
+      hist.innerHTML = '<div class="edit-history-title">Previous changes</div>' +
+        seg.edits.map(e => `<div class="edit-history-item">${formatDur(e.from)} → ${formatDur(e.to)} — "${escapeHtml(e.note)}"</div>`).join('');
+    } else {
+      hist.style.display = 'none';
+      hist.innerHTML = '';
+    }
+
+    document.getElementById('edit-modal-overlay').classList.add('visible');
+    document.getElementById('edit-min').focus();
+  }
+
+  function closeEditModal(e) {
+    if (e && e.target.id !== 'edit-modal-overlay') return;
+    document.getElementById('edit-modal-overlay').classList.remove('visible');
+    editingSegmentId = null;
+  }
+
+  function saveEdit() {
+    const seg = segments.find(s => s.id === editingSegmentId);
+    if (!seg) return;
+    const min = Math.max(0, parseInt(document.getElementById('edit-min').value, 10) || 0);
+    const sec = Math.max(0, Math.min(59, parseInt(document.getElementById('edit-sec').value, 10) || 0));
+    const note = document.getElementById('edit-note').value.trim();
+    const newDur = min * 60 + sec;
+
+    if (!note) {
+      document.getElementById('edit-error').textContent = "Add a note explaining why you're changing this.";
+      return;
+    }
+    if (newDur === seg.dur) {
+      document.getElementById('edit-error').textContent = "That's the same duration it already has.";
+      return;
+    }
+
+    seg.edits.push({ from: seg.dur, to: newDur, note, ts: Date.now() });
+    seg.dur = newDur;
+    seg.edited = true;
+
+    closeEditModal();
+    renderLog();
+    refreshAfterEdit();
+  }
+
+  // Edits can push the current session over or back under budget — keep the
+  // ring, totals, and done/paused state in sync either way.
+  function refreshAfterEdit() {
+    const remaining = updateUI();
+    if (remaining <= 0 && timerState !== 'done') {
+      done();
+    } else if (remaining > 0 && timerState === 'done') {
+      setBadge('paused');
+      document.getElementById('done-banner').classList.remove('visible');
+      document.getElementById('btn-main').disabled = false;
+      document.getElementById('btn-main').className = 'btn-main';
+      document.getElementById('btn-icon').className = 'ti ti-player-play';
+    }
+  }
+
+  // ── Save / clear the day's log ───────────────────────────────────────────
+  function csvEscape(val) {
+    val = String(val ?? '');
+    if (/[",\n]/.test(val)) val = '"' + val.replace(/"/g, '""') + '"';
+    return val;
+  }
+
+  function downloadBlob(content, filename, mime) {
+    const blob = new Blob([content], { type: mime });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = filename;
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  function exportLog() {
+    if (segments.length === 0) return;
+    const dateStr = todayStr();
+    const rows = [];
+    rows.push([`Break Timer Log — ${dateStr}`]);
+    rows.push([]);
+    rows.push(['Session', 'Start', 'End', 'Duration', 'Seconds', 'Edited', 'Edit history']);
+    segments.forEach(s => {
+      rows.push([
+        s.session,
+        s.startClock,
+        s.endClock,
+        formatDur(s.dur),
+        s.dur,
+        s.edited ? 'Yes' : 'No',
+        s.edited ? s.edits.map(e => `${formatDur(e.from)}→${formatDur(e.to)}: ${e.note}`).join(' | ') : ''
+      ]);
+    });
+    rows.push([]);
+    const totalSecs = segments.reduce((sum, s) => sum + s.dur, 0);
+    rows.push(['Total segments', segments.length]);
+    rows.push(['Total time used', formatDur(totalSecs)]);
+    rows.push(['Generated', new Date().toLocaleString()]);
+
+    const csv = rows.map(r => r.map(csvEscape).join(',')).join('\n');
+    downloadBlob(csv, `break-log-${dateStr}.csv`, 'text/csv');
+  }
+
+  function clearLog() {
+    if (segments.length === 0) return;
+    if (!confirm("Clear all logged segments for today? This can't be undone — save the log first if you need it.")) return;
+    segments = [];
+    renderLog();
+  }
+
+  // ── Init ─────────────────────────────────────────────────────────────────
+  // Don't auto-request Notification permission on load — Safari requires it
+  // to be triggered by a direct user gesture, not on page load.
+  updateNotifStatus();
+  updateClock();
+  setInterval(updateClock, 10000);
+  renderLog();
+  updateUI();
+</script>
+</body>
+</html>
